@@ -502,7 +502,8 @@
        priceSgd  : number or null
        status    : "for_sale" | "sold" | "showcase"
        imageUrl  : https:// link to the artwork image, a local
-                   "assets/..." path copied into this page, or ""
+                   "assets/..." path copied into this page, an embedded
+                   "data:image/..." copy of the image, or ""
        notes     : string
      ============================================================ -->
 <script type="application/json" id="artworks-data">
@@ -563,7 +564,7 @@
   function isUsableImage(url) {
     if (typeof url !== "string") return false;
     var u = url.trim();
-    return /^https:\/\//i.test(u) || /^assets\/[^\s]+$/i.test(u);
+    return /^https:\/\//i.test(u) || /^assets\/[^\s]+$/i.test(u) || /^data:image\/(png|jpe?g|gif|webp);base64,[a-z0-9+/=\s]+$/i.test(u);
   }
 
   function el(tag, className, text) {
