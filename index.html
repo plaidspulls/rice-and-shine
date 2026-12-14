@@ -707,7 +707,12 @@
         <h3>Thank you! Your commission is in the bowl ✦</h3>
         <p class="step-lead">I will message you on Telegram to confirm your commission. Your card will be ready in 1 to 2 weeks from your deposit, and I will send updates by Telegram message along the way.</p>
         <div class="comm-summary" id="done-summary"></div>
+        <p class="step-lead" id="done-bot-note" hidden style="margin-top:16px">Tap the button below to activate Telegram updates with @RiceyCommissionsbot, so you can follow your commission's progress.</p>
         <div class="step-actions">
+          <a class="btn btn-tg hidden" id="done-bot" href="https://t.me/RiceyCommissionsbot" target="_blank" rel="noopener noreferrer" hidden>
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.4 18.8 19c-.23 1.03-.85 1.28-1.72.8l-4.76-3.51-2.3 2.21c-.25.26-.47.47-.96.47l.35-4.96 9.03-8.16c.39-.35-.09-.55-.61-.2L6.9 13.35 2.08 11.84c-1.05-.33-1.07-1.05.22-1.55l18.83-7.26c.87-.32 1.63.2 1.35 1.37Z"/></svg>
+            Activate Telegram updates with @RiceyCommissionsbot
+          </a>
           <a class="btn btn-tg" id="done-tg" href="https://t.me/michichies" target="_blank" rel="noopener noreferrer">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.4 18.8 19c-.23 1.03-.85 1.28-1.72.8l-4.76-3.51-2.3 2.21c-.25.26-.47.47-.96.47l.35-4.96 9.03-8.16c.39-.35-.09-.55-.61-.2L6.9 13.35 2.08 11.84c-1.05-.33-1.07-1.05.22-1.55l18.83-7.26c.87-.32 1.63.2 1.35 1.37Z"/></svg>
             Send my form to Michelle on Telegram
@@ -1462,17 +1467,18 @@
 
   /* ==========================================================
      COMMISSION SUBMISSION ENDPOINT
-     When Michelle's commission Telegram bot backend is ready,
-     paste its URL between the quotes below. On submit, the form
-     details are sent there as JSON so the bot can notify
-     Michelle and track each commission's status.
-     Leave it empty until then: the thank you screen offers a
-     button that sends the completed form to Michelle on
+     Live bot backend: on submit, the form details are POSTed
+     there as JSON so the bot can notify Michelle and track
+     each commission's status. On success the backend returns
+     a botLink (https://t.me/RiceyCommissionsbot?start=<id>)
+     shown on the thank you screen to activate Telegram updates.
+     If the backend call fails, the thank you screen falls back
+     to a button that sends the completed form to Michelle on
      Telegram @michichies as a prefilled message, so no request
      is lost.
      Never put a Telegram bot token in this page.
      ========================================================== */
-  var COMMISSION_SUBMIT_URL = "";
+  var COMMISSION_SUBMIT_URL = "https://ricey-commissions-bot-production.up.railway.app/commission";
 
   var PAYNOW_NUMBER = "87773256";
   var DEPOSIT_SGD = 10;
@@ -1578,6 +1584,8 @@
   });
 
   var submission = null;
+  var backendBotLink = null;
+  var backendOk = false;
   var form = document.getElementById("comm-form");
   form.addEventListener("submit", function (e) {
     e.preventDefault();
@@ -1613,20 +1621,61 @@
       paynow: PAYNOW_NUMBER,
       submittedAt: new Date().toISOString()
     };
+    backendBotLink = null;
+    backendOk = false;
 
-    /* Send to Michelle's commission bot backend once it is connected. */
+    function proceedToPay() {
+      fillSummary(document.getElementById("pay-summary"), submission);
+      showStep("pay");
+    }
+
+    /* POST the structured commission JSON to the live bot backend.
+       On success, keep its botLink for the thank you screen.
+       On failure, proceed anyway: the prefilled Telegram message
+       to @michichies on the thank you screen is the fallback. */
     if (COMMISSION_SUBMIT_URL) {
+      var submitBtn = form.querySelector('button[type="submit"]');
+      var submitBtnText = submitBtn ? submitBtn.textContent : "";
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Sending…"; }
+      function finishSubmit() {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = submitBtnText; }
+        proceedToPay();
+      }
       try {
         fetch(COMMISSION_SUBMIT_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(submission)
-        }).catch(function () { /* the Telegram fallback on the thank you screen still covers this request */ });
-      } catch (err) { /* same fallback applies */ }
+        }).then(function (res) {
+          if (!res || !res.ok) throw new Error("Commission backend request failed");
+          return res.json().catch(function () { return null; });
+        }).then(function (data) {
+          backendOk = true;
+          if (data) {
+            var rawLink = data.botLink || data.bot_link || data.link || null;
+            var rawId = data.id || data.commissionId || data.commission_id || (data.commission && (data.commission.id || data.commission.commissionId)) || null;
+            if (rawLink && typeof rawLink === "string" && /^https:\/\/t\.me\/RiceyCommissionsbot\?start=.+/i.test(rawLink.trim())) {
+              backendBotLink = rawLink.trim();
+            } else if (rawLink && typeof rawLink === "string" && /^https:\/\//i.test(rawLink.trim())) {
+              backendBotLink = rawLink.trim();
+            } else if (rawId != null && String(rawId).trim()) {
+              backendBotLink = "https://t.me/RiceyCommissionsbot?start=" + encodeURIComponent(String(rawId).trim());
+            }
+          }
+          finishSubmit();
+        }).catch(function () {
+          backendOk = false;
+          backendBotLink = null;
+          finishSubmit();
+        });
+      } catch (err) {
+        backendOk = false;
+        backendBotLink = null;
+        finishSubmit();
+      }
+    } else {
+      proceedToPay();
     }
-
-    fillSummary(document.getElementById("pay-summary"), submission);
-    showStep("pay");
   });
 
   /* ---------- Summary blocks ---------- */
@@ -1696,6 +1745,34 @@
       lines.push("Balance after deposit: " + money(submission.balance));
       var tg = document.getElementById("done-tg");
       if (tg) tg.href = "https://t.me/michichies?text=" + encodeURIComponent(lines.join("\n"));
+      var botBtn = document.getElementById("done-bot");
+      var botNote = document.getElementById("done-bot-note");
+      if (backendOk && backendBotLink) {
+        if (botBtn) {
+          botBtn.href = backendBotLink;
+          botBtn.hidden = false;
+          botBtn.classList.remove("hidden");
+          botBtn.style.display = "";
+        }
+        if (botNote) botNote.hidden = false;
+        if (tg) {
+          tg.hidden = true;
+          tg.classList.add("hidden");
+          tg.style.display = "none";
+        }
+      } else {
+        if (botBtn) {
+          botBtn.hidden = true;
+          botBtn.classList.add("hidden");
+          botBtn.style.display = "none";
+        }
+        if (botNote) botNote.hidden = true;
+        if (tg) {
+          tg.hidden = false;
+          tg.classList.remove("hidden");
+          tg.style.display = "";
+        }
+      }
       showStep("done");
     });
   }
