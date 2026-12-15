@@ -470,9 +470,18 @@
   }
   @media (max-width:900px){
     .hero{padding:52px 0 24px}
-    .hero-grid{grid-template-columns:1fr;gap:64px;text-align:center}
-    .hero-cta{justify-content:center}
-    .hero-stage{width:min(100%,420px)}
+    /* Mobile hero order: title and Rice to meet you bubble first, then
+       the round profile photo in its shop window, then the intro line
+       and the See the art / For sale buttons. The copy column unwraps
+       so each piece can take its place in one aligned column. */
+    .hero-grid{display:flex;flex-direction:column;align-items:center;gap:0;text-align:center}
+    .hero-copy{display:contents}
+    .hero-grid .hello-tag{order:1}
+    .hero-grid h1{order:2;text-align:center}
+    .hero-grid .speech{order:3}
+    .hero-stage{order:4;width:min(100%,420px);margin-top:8px}
+    .hero-grid .hero-by{order:5;max-width:520px;margin-top:28px;padding:0 6px;text-align:center}
+    .hero-cta{order:6;width:100%;justify-content:center;margin-top:18px}
     .wall{columns:2;column-gap:20px}
     .doodle-cloud{display:none}
     .main-nav{display:none}
@@ -499,7 +508,10 @@
     .sign-sub{font-size:.57rem;line-height:1.3;letter-spacing:0}
     .sign-bubble{display:none}
     .hero{padding-top:94px}
-    .bunting{left:84px}
+    /* Banner runs between the hanging lamp and the OPEN sign so every
+       triangle stays fully visible on a phone. */
+    .bunting{left:80px;right:108px}
+    .hero-grid h1{font-size:clamp(2.45rem,12.5vw,3.2rem)}
     .ricey-hero{width:min(300px,100%)}
     .ricey-speech{left:2px;top:158px;font-size:1.02rem;max-width:180px}
     .by-tag{font-size:1.45rem;padding:6px 24px 8px}
@@ -620,7 +632,7 @@
     <span class="sparkle b" style="left:46%;bottom:26px;font-size:.9rem" aria-hidden="true">✦</span>
     <div class="wrap">
       <div class="hero-grid">
-        <div>
+        <div class="hero-copy">
           <span class="hello-tag">Hello hello!</span>
           <h1><span class="w">Ricey's</span> <span class="w pink">Bowl</span><br /><span class="w blue">of</span> <span class="w">Art</span></h1>
           <p class="speech">Rice to meet you!</p>
