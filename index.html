@@ -1336,7 +1336,7 @@
   function formatPrice(value) {
     if (value === null || value === undefined || value === "") return null;
     var n = Number(value);
-    if (!isFinite(n)) return null;
+    if (!isFinite(n) || n <= 0) return null;
     return "S$" + (n % 1 === 0 ? String(n) : n.toFixed(2));
   }
   function mediumLabel(art) {
