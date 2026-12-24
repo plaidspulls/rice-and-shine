@@ -908,6 +908,46 @@
     .artworks-banner>img{object-position:80% 100%}
     .collect-banner>img{object-position:84% 100%}
   }
+
+  /* ===== wide-monitor banners: the full scene, nothing cut off =====
+     The banner art is 16:9, Ricey + Chichi on the right and quiet cream
+     paper on the left for the heading. As a short full-width strip on a
+     wide monitor it scaled to the monitor's width and cropped the top
+     of the scene away: the easel and canvas in commissions, Ricey's
+     head and the cottage roof in events. On desktop the banner now
+     keeps a 2.15:1 shape instead, growing taller with the screen and
+     stopping at 1920px wide / 84svh tall, centred with cream paper
+     either side, so about 83% of the art's height is always in frame.
+     Commissions and events are anchored a little above the bottom so
+     the easel top, tall flower, heads and feet all stay inside it;
+     artworks and collect sit lower in their scenes and keep the
+     bottom anchor. Phones keep their character-focused crop. */
+  @media (min-width:901px){
+    .page-banner{width:min(100%,1920px,calc(84svh * 2.15));aspect-ratio:2.15/1;
+      min-height:420px;margin-inline:auto}
+    .page-banner.artworks-banner,.page-banner.collect-banner,
+    .page-banner.comm-banner,.page-banner.events-banner{height:auto}
+    .comm-banner>img{object-position:80% 74%}
+    .events-banner>img{object-position:78% 76%}
+    /* Hero and about are full-height scenes whose pair sits low in the
+       frame; nudge them up a touch so flower tops and the cottage roof
+       survive very wide screens too. */
+    .flower-bg{object-position:12% 94%}
+    .about-bg-wrap img{object-position:88% 94%}
+  }
+  /* When the banner stops growing and cream paper shows at its sides,
+     feather the art's side edges (and its fade-down) into that paper. */
+  @media (min-width:1921px),(min-width:901px) and (min-aspect-ratio:181/100){
+    .page-banner>img,.page-banner::after{
+      -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 6%,#000 94%,transparent 100%);
+      mask-image:linear-gradient(90deg,transparent 0,#000 6%,#000 94%,transparent 100%)}
+    /* and soften the top edge where the pink sky meets the paper */
+    .page-banner::before{content:"";position:absolute;top:0;left:0;right:0;height:36px;
+      z-index:1;pointer-events:none;
+      background:linear-gradient(180deg,rgba(253,246,233,.85),rgba(253,246,233,0));
+      -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 6%,#000 94%,transparent 100%);
+      mask-image:linear-gradient(90deg,transparent 0,#000 6%,#000 94%,transparent 100%)}
+  }
 </style>
 </head>
 <body>
